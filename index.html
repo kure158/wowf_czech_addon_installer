@@ -1,0 +1,309 @@
+<!doctype html>
+<html lang="cs">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Instalátor WoWF.cz</title>
+<style>
+:root {
+  color-scheme: dark;
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI Variable", "Segoe UI", sans-serif;
+  font-size: 15px;
+  color: #f1f1f1;
+  background: #0b0b0b;
+  --muted: #bcbcbc;
+  --accent: #b39024;
+  --accent-highlight: #d7b64f;
+  --line: #ffffff24;
+}
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+body {
+  margin: 0;
+  min-height: 100vh;
+  padding-block: 10px;
+  background:
+    radial-gradient(ellipse at 16% 2%, #363636, transparent 49%),
+    radial-gradient(ellipse at 88% 21%, #292929, transparent 43%),
+    radial-gradient(ellipse at 78% 89%, #242424, transparent 44%),
+    linear-gradient(155deg, #151515, #090909);
+  background-attachment: fixed;
+}
+main { display: flow-root; width: min(980px, calc(100% - 2rem)); margin: 0 auto; }
+header { padding: 0 .25rem; margin-bottom: 1.2rem; }
+h1 { margin: 0; font-size: clamp(2rem, 5vw, 3.25rem); letter-spacing: -.045em; line-height: 1.08; }
+h2 { margin: 0; font-size: 1.28rem; letter-spacing: -.025em; }
+p { margin: .65rem 0; color: var(--muted); line-height: 1.5; }
+section {
+  margin: .8rem 0;
+  padding: clamp(.85rem, 2.5vw, 1.25rem);
+  border: 1px solid var(--line);
+  border-radius: 17px;
+  background: linear-gradient(145deg, #383838a8, #1a1a1ac9 70%);
+  backdrop-filter: blur(25px);
+  box-shadow: 0 14px 36px #00000052, inset 0 1px 0 #ffffff20;
+}
+section:last-of-type { margin-bottom: 0; }
+.path-panel { padding: clamp(.765rem, 2.25vw, 1.125rem); }
+.path-panel > div { zoom: .9; }
+.path-panel:has(+ section[hidden]) { margin-bottom: 0; }
+label { font-weight: 600; }
+input, button { font: inherit; }
+input[type=checkbox], progress { accent-color: var(--accent); }
+input[type=text] {
+  flex: 1 1 17rem;
+  min-width: 0;
+  border: 1px solid var(--line);
+  padding: .53rem .65rem;
+  border-radius: 8px;
+  background: #0d0d0d89;
+  color: inherit;
+}
+input::placeholder { color: #ababab; }
+.controls, .confirm, #transfer { display: flex; flex-wrap: wrap; align-items: center; gap: .45rem; margin-top: .55rem; }
+button {
+  background: linear-gradient(#ffffff22, #ffffff0e);
+  color: inherit;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  padding: .53rem .75rem;
+  cursor: pointer;
+  font-weight: 600;
+  box-shadow: inset 0 1px 0 #ffffff16;
+}
+button:hover:enabled { background: #ffffff30; }
+button.primary { color: #141206; border-color: var(--accent-highlight); background: linear-gradient(#c6a337, var(--accent)); }
+button.primary:hover:enabled { background: var(--accent-highlight); }
+button:disabled { opacity: .48; cursor: default; }
+:focus-visible { outline: 2px solid var(--accent-highlight); outline-offset: 3px; }
+#status { margin-bottom: 0; }
+progress { width: 100%; margin-top: .65rem; }
+#detail { margin: .25rem 0; font-variant-numeric: tabular-nums; }
+.table { overflow: auto; border: 1px solid var(--line); border-radius: 10px; background: #08080866; }
+table { width: 100%; min-width: 630px; border-collapse: collapse; text-align: left; }
+th, td { padding: .48rem .6rem; border-bottom: 1px solid var(--line); }
+th { color: var(--muted); background: #ffffff18; font-size: .85rem; font-weight: 650; }
+tbody tr:nth-child(even) { background: #ffffff09; }
+tbody tr:hover { background: #ffffff17; }
+tbody tr:last-child td { border-bottom: 0; }
+th:first-child, td:first-child { text-align: center; }
+a { color: var(--accent-highlight); text-underline-offset: .15em; }
+#error, #cancel { color: var(--accent-highlight); }
+#target { overflow-wrap: anywhere; }
+.confirm { gap: .55rem .85rem; margin-top: .75rem; }
+@media (max-width: 480px) {
+  #folderForm .controls > input { flex-basis: 100%; }
+  section { border-radius: 16px; }
+}
+</style>
+</head>
+<body>
+<main>
+<header>
+<h1>Instalátor WoWF.cz</h1>
+<p>Čeština, dabing, Kronika a Bestiář pro WoW Forever. <a href="https://www.curseforge.com/members/fejac/projects" target="_blank" rel="noopener">Projekty na CurseForge</a></p>
+</header>
+<section class="path-panel">
+<div>
+<form id="folderForm">
+<label for="path">Složka WoW Forever nebo Interface\AddOns</label>
+<div class="controls">
+<input id="path" type="text" required placeholder="C:\Games\World of Warcraft\_forever_" spellcheck="false">
+<button id="pick" type="button">Vybrat složku</button>
+<button id="check" class="primary">Zkontrolovat verze</button>
+</div>
+</form>
+<p id="error" role="alert" hidden></p>
+<p id="status" role="status">Vyber instalační složku a spusť kontrolu.</p>
+<progress id="progress" max="1" value="0" aria-label="Průběh aktuálního kroku" hidden></progress>
+<p id="detail" hidden></p>
+<div id="transfer" hidden>
+<button id="pause" type="button">Pozastavit</button>
+<button id="cancel" type="button">Zrušit frontu</button>
+</div>
+</div>
+</section>
+<section id="summary" hidden>
+<h2>Souhrn balíčků</h2>
+<p id="target"></p>
+<div class="table">
+<table>
+<thead><tr><th>Vybrat</th><th>Balíček</th><th>Nainstalováno z .toc</th><th>Dostupný soubor</th><th>Velikost ZIP</th><th>Akce</th></tr></thead>
+<tbody id="rows"></tbody>
+</table>
+</div>
+<p id="totals"></p>
+<div class="controls" id="selection" hidden>
+<button id="selectAll" type="button">Vybrat vše</button>
+<button id="selectNone" type="button">Zrušit výběr</button>
+<button id="selectUpdates" type="button">Vybrat doporučené</button>
+</div>
+<div class="confirm">
+<button class="primary" id="install" disabled>Potvrdit stažení a instalaci</button>
+<label><input type="checkbox" id="keep"> Ponechat ZIPy ve Stažených souborech</label>
+</div>
+</section>
+</main>
+<script>
+const el = id => document.getElementById(id);
+const token = "__TOKEN__";
+const date = new Intl.DateTimeFormat("cs-CZ");
+const number = new Intl.NumberFormat("cs-CZ", {maximumFractionDigits: 2});
+let requesting = false;
+let state = {};
+let signature = "";
+let initialized = false;
+let selection = new Set();
+const bytes = value => value >= 1e9 ? number.format(value / 1e9) + " GB" : number.format(value / 1e6) + " MB";
+
+function render() {
+  const running = ["scanning", "installing"].includes(state.phase);
+  const rows = state.rows || [];
+  const pending = rows.filter(row => row.pending);
+  const ready = state.phase === "ready";
+  const selected = rows.filter(row => row.file && selection.has(row.slug));
+  const installing = state.phase === "installing";
+  const changedPath = el("path").value.trim() !== el("path").dataset.checked;
+  for (const id of ["path", "check", "pick", "keep"]) el(id).disabled = running || requesting;
+  el("install").disabled = requesting || changedPath || !ready || !selected.length;
+  const message = ready && !pending.length
+    ? (rows.some(row => !row.file) ? "Zkontroluj chyby v souhrnu." : "Všechny dostupné balíčky jsou aktuální.")
+    : state.message || "Vyber instalační složku a spusť kontrolu.";
+  el("status").textContent = state.cancel_requested ? "Ruším frontu…" : state.paused ? "Pozastaveno · " + message : message;
+  el("transfer").hidden = !installing;
+  el("pause").textContent = state.paused ? "Pokračovat" : "Pozastavit";
+  el("pause").disabled = requesting || state.cancel_requested;
+  el("cancel").disabled = requesting || state.cancel_requested;
+  el("selection").hidden = !ready;
+  for (const id of ["selectAll", "selectNone", "selectUpdates"]) el(id).disabled = requesting;
+  el("progress").hidden = !running;
+  el("progress").value = state.progress || 0;
+  el("detail").hidden = !running || !state.total;
+  el("detail").textContent = state.units === "soubory"
+    ? number.format(state.processed) + " / " + number.format(state.total) + " souborů"
+    : state.total ? bytes(state.processed) + " / " + bytes(state.total) : "";
+  el("summary").hidden = !rows.length;
+  el("target").textContent = state.target ? "Cíl instalace · " + state.target : "";
+  el("totals").textContent = ready
+    ? "Vybráno · " + selected.length + " · " + bytes(selected.reduce((sum, row) => sum + row.file.filesize, 0))
+    : "";
+  const nextSignature = JSON.stringify([rows, ready]);
+  for (const input of el("rows").querySelectorAll('input[type="checkbox"]')) {
+    input.checked = selection.has(input.value);
+    input.disabled = requesting || !ready;
+  }
+  if (nextSignature === signature) return;
+  signature = nextSignature;
+  el("rows").replaceChildren(...rows.map(row => {
+    const tr = document.createElement("tr");
+    const file = row.file;
+    const choice = tr.insertCell();
+    if (file) {
+      const input = document.createElement("input");
+      input.type = "checkbox";
+      input.value = row.slug;
+      input.checked = selection.has(row.slug);
+      input.disabled = requesting || !ready;
+      input.setAttribute("aria-label", "Vybrat " + row.label);
+      input.onchange = () => {
+        if (input.checked) selection.add(row.slug);
+        else selection.delete(row.slug);
+        render();
+      };
+      choice.append(input);
+    }
+    for (const value of [row.label, row.installed, "", file ? bytes(file.filesize) : "—", row.action]) {
+      tr.insertCell().textContent = value;
+    }
+    if (file) {
+      const link = document.createElement("a");
+      link.href = "https://www.curseforge.com/wow/addons/" + row.slug + "/files/" + file.id;
+      link.target = "_blank";
+      link.rel = "noopener";
+      link.textContent = "#" + file.id + " · " + date.format(new Date(file.uploaded_at));
+      tr.cells[3].append(link);
+      if (row.downloaded_version) {
+        tr.cells[3].append(document.createElement("br"), row.downloaded_version);
+      }
+    } else {
+      tr.cells[3].textContent = "—";
+    }
+    return tr;
+  }));
+}
+
+async function refresh() {
+  const response = await fetch("/state", {cache: "no-store"});
+  const next = await response.json();
+  if (!initialized) {
+    initialized = true;
+    if (!el("path").value && next.saved_path) {
+      el("path").value = next.saved_path;
+      if (next.target) el("path").dataset.checked = next.saved_path;
+    }
+  }
+  if (next.phase === "ready" && state.phase !== "ready") {
+    selection = new Set(next.rows.filter(row => row.pending).map(row => row.slug));
+  }
+  state = next;
+  render();
+}
+
+async function post(route, data = {}) {
+  requesting = true;
+  el("error").hidden = true;
+  render();
+  try {
+    const response = await fetch(route, {
+      method: "POST",
+      headers: {"Content-Type": "application/json", "X-Local-Token": token},
+      body: JSON.stringify(data)
+    });
+    const result = await response.json();
+    if (!response.ok) throw new Error(result.error);
+    if (route === "/pick" && result.path) el("path").value = result.path;
+    if (route === "/scan") el("path").dataset.checked = data.path;
+    await refresh();
+  } catch (error) {
+    el("error").textContent = error.message;
+    el("error").hidden = false;
+  } finally {
+    requesting = false;
+    render();
+  }
+}
+
+el("path").addEventListener("input", render);
+el("pick").onclick = () => post("/pick");
+el("folderForm").onsubmit = event => {
+  event.preventDefault();
+  post("/scan", {path: el("path").value.trim()});
+};
+el("selectAll").onclick = () => {
+  selection = new Set(state.rows.filter(row => row.file).map(row => row.slug));
+  render();
+};
+el("selectNone").onclick = () => {
+  selection.clear();
+  render();
+};
+el("selectUpdates").onclick = () => {
+  selection = new Set(state.rows.filter(row => row.pending).map(row => row.slug));
+  render();
+};
+el("install").onclick = () => post("/install", {keep: el("keep").checked, selection: [...selection]});
+el("pause").onclick = () => post(state.paused ? "/resume" : "/pause");
+el("cancel").onclick = () => post("/cancel");
+async function poll() {
+  try {
+    await refresh();
+  } catch {
+    el("status").textContent = "Spojení s instalátorem je přerušené. Zkontroluj okno CMD.";
+  } finally {
+    setTimeout(poll, 500);
+  }
+}
+poll();
+</script>
+</body>
+</html>
